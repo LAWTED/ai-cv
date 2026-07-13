@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import ResumeTemplate from "@/components/resume/ResumeTemplate";
 import ResumeView from "@/components/resume/ResumeView";
-import { getResumeByUsername, getVariantByAudience } from "@/lib/resume-store";
-import { applyResumeFilters } from "@/lib/resume-filter";
+import { getResumeByUsername } from "@/lib/resume-store";
+import { resolvePublicResume } from "@/lib/resume-public";
 import type { ResumeData } from "@/types/resume";
 
 type RouteParams = { username: string };
@@ -111,8 +111,6 @@ function renderResume(resume: ResumeData) {
   );
 }
 
-const VARIANT_PARAM_ORDER = ["company", "role", "focus", "lang"] as const;
-
 export default function UserResumePage({
   params,
   searchParams,
@@ -136,27 +134,10 @@ async function ResumePageContent({
 }) {
   const { username } = await params;
   const sp = await searchParams;
-  const resume = await getResumeByUsername(username);
+  // Shared resolver applies variant selection, tag filters, AND public
+  // redaction (no phone, no WeChat/QQ, no birthday) — the same projection the
+  // .json / .txt routes serve, so every public surface shows identical data.
+  const resume = await resolvePublicResume(username, searchParamsToURLSearchParams(sp));
   if (!resume) notFound();
-
-  const url = searchParamsToURLSearchParams(sp);
-
-  // Collect present param values in priority order
-  const paramValues = VARIANT_PARAM_ORDER.map((k) => url.get(k)).filter(Boolean) as string[];
-
-  // Try compound key first (e.g. "designer-en" for ?role=designer&lang=en)
-  if (paramValues.length > 1) {
-    const compoundKey = paramValues.join("-");
-    const variant = await getVariantByAudience(username, compoundKey);
-    if (variant) return renderResume(variant);
-  }
-
-  // Fall back to individual keys in priority order
-  for (const val of paramValues) {
-    const variant = await getVariantByAudience(username, val);
-    if (variant) return renderResume(variant);
-  }
-
-  const result = applyResumeFilters(resume, url);
-  return renderResume(result.resume);
+  return renderResume(resume);
 }

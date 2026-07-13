@@ -1,7 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag, revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
-import { supabaseAnon } from "@/lib/supabase/client";
 import { supabaseService } from "@/lib/supabase/server";
 import {
   type ResumeData,
@@ -21,7 +20,7 @@ export async function getResumeByUsername(username: string): Promise<ResumeData 
   cacheTag("resume", username);
   cacheLife("hours");
   try {
-    const { data, error } = await supabaseAnon
+    const { data, error } = await supabaseService
       .from("cv_resumes")
       .select("data")
       .eq("username", username)
@@ -57,7 +56,7 @@ export async function getVariantByAudience(username: string, audience: string): 
   cacheTag("variant", `${username}:${audience}`);
   cacheLife("hours");
   try {
-    const { data, error } = await supabaseAnon
+    const { data, error } = await supabaseService
       .from("cv_variants")
       .select("data")
       .eq("username", username)
@@ -82,7 +81,7 @@ export async function getVariantsForAudiences(
   for (const audience of uniqueAudiences) cacheTag("variant", `${username}:${audience}`);
   cacheLife("hours");
   try {
-    const { data, error } = await supabaseAnon
+    const { data, error } = await supabaseService
       .from("cv_variants")
       .select("audience, data")
       .eq("username", username)
@@ -132,7 +131,7 @@ export async function deleteVariant(username: string, audience: string): Promise
 }
 
 export async function listVariants(username: string): Promise<{ audience: string; updatedAt: string }[]> {
-  const { data, error } = await supabaseAnon
+  const { data, error } = await supabaseService
     .from("cv_variants")
     .select("audience, updated_at")
     .eq("username", username)
