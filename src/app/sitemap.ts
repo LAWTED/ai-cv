@@ -1,20 +1,13 @@
 import type { MetadataRoute } from "next";
-import { supabaseAnon } from "@/lib/supabase/client";
 
 const BASE_URL = "https://cv.ha7ch.com";
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const { data } = await supabaseAnon
-    .from("cv_resumes")
-    .select("username, updated_at");
-
-  const userPages: MetadataRoute.Sitemap = (data ?? []).map((row) => ({
-    url: `${BASE_URL}/${row.username}`,
-    lastModified: row.updated_at ? new Date(row.updated_at) : new Date(),
-    changeFrequency: "weekly",
-    priority: 0.8,
-  }));
-
+// Only the homepage is advertised here. We deliberately do NOT enumerate the
+// ~196 /{handle} resume pages: emitting every handle would publish the full
+// member roster as a machine-readable list for scrapers to walk (a name +
+// email per page). Individual resume pages stay reachable and indexable when
+// their owner shares the URL — they are just not broadcast as a directory.
+export default function sitemap(): MetadataRoute.Sitemap {
   return [
     {
       url: BASE_URL,
@@ -22,6 +15,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 1.0,
     },
-    ...userPages,
   ];
 }

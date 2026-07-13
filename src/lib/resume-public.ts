@@ -1,5 +1,6 @@
 import { applyResumeFilters } from "@/lib/resume-filter";
 import { getResumeByUsername, getVariantsForAudiences } from "@/lib/resume-store";
+import { redactResumeForPublic } from "@/lib/resume-redact";
 import type { ResumeData } from "@/types/resume";
 
 // Precedence is company > role > focus > lang because links are typically shared with
@@ -46,5 +47,9 @@ export async function resolvePublicResume(
   );
   const variant = await resolveVariant(username, variantValues);
   // Variants are pre-tailored payloads; only the base resume uses runtime tag filtering.
-  return variant ?? applyResumeFilters(resume, query).resume;
+  // redactResumeForPublic is the single choke point for every public surface
+  // (page, .json, .txt): it strips phone, WeChat/QQ contacts and birthday.
+  // Owner-authenticated routes (/api/v1/*, MCP) call getResumeByUsername
+  // directly and never pass through here.
+  return redactResumeForPublic(variant ?? applyResumeFilters(resume, query).resume);
 }

@@ -25,7 +25,6 @@ export async function GET(
       // Served inline like /:username.json; the on-page button forces a download.
       "Content-Disposition": `inline; filename="${username}.txt"`,
       "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
-      "Access-Control-Allow-Origin": "*",
     },
   });
 }
